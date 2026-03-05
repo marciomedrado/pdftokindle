@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - PDFtoKindle{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Bem-vindo, <strong>{{ current_user.name }}</strong></p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card glass-card" id="stat-credits">
+            <div class="stat-icon">💰</div>
+            <div class="stat-info">
+                <span class="stat-value">R$ {{ "%.2f"|format(current_user.credits) }}</span>
+                <span class="stat-label">Créditos disponíveis</span>
+            </div>
+        </div>
+        <div class="stat-card glass-card" id="stat-conversions">
+            <div class="stat-icon">📄</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ conversions|length }}</span>
+                <span class="stat-label">Conversões realizadas</span>
+            </div>
+        </div>
+        <div class="stat-card glass-card" id="stat-cost">
+            <div class="stat-icon">📊</div>
+            <div class="stat-info">
+                <span class="stat-value">R$ 0,10</span>
+                <span class="stat-label">Custo por página</span>
+            </div>
+        </div>
+        <div class="stat-card glass-card cta-card" id="stat-convert">
+            <a href="{{ url_for('main.upload') }}" class="stat-cta">
+                <div class="stat-icon">🚀</div>
+                <div class="stat-info">
+                    <span class="stat-value">Nova Conversão</span>
+                    <span class="stat-label">Converter PDF → EPUB</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent conversions -->
+    <div class="section glass-card">
+        <h2 class="section-title">
+            <span class="section-icon">📚</span>
+            Conversões recentes
+        </h2>
+        {% if conversions %}
+        <div class="table-wrapper">
+            <table class="data-table" id="conversions-table">
+                <thead>
+                    <tr>
+                        <th>Arquivo</th>
+                        <th>Páginas</th>
+                        <th>Custo</th>
+                        <th>Status</th>
+                        <th>Data</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for conv in conversions %}
+                    <tr>
+                        <td class="td-filename">
+                            <span class="file-icon">📄</span>
+                            {{ conv.original_filename }}
+                        </td>
+                        <td>{{ conv.page_count or '-' }}</td>
+                        <td>R$ {{ "%.2f"|format(conv.credits_spent) }}</td>
+                        <td>
+                            <span class="status-badge status-{{ conv.status }}">
+                                {% if conv.status == 'completed' %}✅ Concluído
+                                {% elif conv.status == 'converting' %}⏳ Convertendo
+                                {% elif conv.status == 'previewing' %}👁️ Prévia
+                                {% elif conv.status == 'uploaded' %}📤 Enviado
+                                {% elif conv.status == 'failed' %}❌ Falhou
+                                {% else %}{{ conv.status }}{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ conv.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>
+                            {% if conv.status == 'completed' %}
+                            <a href="{{ url_for('main.download', conversion_id=conv.id) }}"
+                                class="btn btn-sm btn-primary" id="btn-download-{{ conv.id }}">
+                                📥 Baixar EPUB
+                            </a>
+                            {% elif conv.status in ['uploaded', 'previewing'] %}
+                            <a href="{{ url_for('main.preview', conversion_id=conv.id) }}"
+                                class="btn btn-sm btn-outline" id="btn-preview-{{ conv.id }}">
+                                👁️ Prévia
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📭</span>
+            <h3>Nenhuma conversão ainda</h3>
+            <p>Comece enviando um arquivo PDF para converter!</p>
+            <a href="{{ url_for('main.upload') }}" class="btn btn-primary" id="btn-start-convert">
+                🚀 Converter PDF
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Transaction history -->
+    <div class="section glass-card">
+        <h2 class="section-title">
+            <span class="section-icon">💳</span>
+            Histórico de créditos
+        </h2>
+        {% if transactions %}
+        <div class="table-wrapper">
+            <table class="data-table" id="transactions-table">
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Valor</th>
+                        <th>Saldo</th>
+                        <th>Data</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td>{{ tx.description }}</td>
+                        <td class="{{ 'text-green' if tx.amount > 0 else 'text-red' }}">
+                            {{ '+' if tx.amount > 0 else '' }}R$ {{ "%.2f"|format(tx.amount) }}
+                        </td>
+                        <td>R$ {{ "%.2f"|format(tx.balance_after) }}</td>
+                        <td>{{ tx.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">💳</span>
+            <p>Nenhuma transação registrada.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

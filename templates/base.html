@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PDFtoKindle - Conversão profissional de PDF para EPUB 3.0 acessível">
+    <title>{% block title %}PDFtoKindle{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% if current_user.is_authenticated %}
+    <nav class="navbar" id="main-nav">
+        <div class="nav-container">
+            <a href="{{ url_for('main.dashboard') }}" class="nav-logo">
+                <span class="logo-icon">📖</span>
+                <span class="logo-text">PDF<span class="logo-accent">to</span>Kindle</span>
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" id="nav-dashboard">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+                <a href="{{ url_for('main.upload') }}" class="nav-link {% if request.endpoint == 'main.upload' %}active{% endif %}" id="nav-upload">
+                    <span class="nav-icon">📤</span> Converter
+                </a>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('main.admin') }}" class="nav-link {% if request.endpoint == 'main.admin' %}active{% endif %}" id="nav-admin">
+                    <span class="nav-icon">⚙️</span> Admin
+                </a>
+                {% endif %}
+            </div>
+            <div class="nav-user">
+                <div class="credits-badge" id="credits-display">
+                    <span class="credits-icon">💰</span>
+                    <span class="credits-amount">R$ {{ "%.2f"|format(current_user.credits) }}</span>
+                </div>
+                <div class="user-menu">
+                    <span class="user-name">{{ current_user.name }}</span>
+                    {% if current_user.is_superadmin %}
+                    <span class="badge badge-superadmin">SuperAdmin</span>
+                    {% elif current_user.is_admin %}
+                    <span class="badge badge-admin">Admin</span>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm" id="btn-logout">Sair</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}" role="alert">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'info' %}ℹ️{% else %}⚠️{% endif %}
+                </span>
+                <span class="flash-message">{{ message }}</span>
+                <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+    <script>
+        // Auto-dismiss flash messages
+        document.querySelectorAll('.flash').forEach(flash => {
+            setTimeout(() => {
+                flash.style.opacity = '0';
+                flash.style.transform = 'translateY(-10px)';
+                setTimeout(() => flash.remove(), 300);
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

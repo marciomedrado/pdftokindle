@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Enviar PDF - PDFtoKindle{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">Converter PDF para EPUB</h1>
+        <p class="page-subtitle">Envie seu arquivo PDF para conversão acessível</p>
+    </div>
+
+    <div class="upload-section glass-card">
+        <form method="POST" action="{{ url_for('main.upload') }}" enctype="multipart/form-data" id="upload-form">
+            <div class="upload-zone" id="upload-zone">
+                <div class="upload-content">
+                    <span class="upload-icon">📄</span>
+                    <h3>Arraste seu PDF aqui</h3>
+                    <p>ou clique para selecionar</p>
+                    <input type="file" name="pdf_file" id="pdf-file-input" accept=".pdf" class="file-input" required>
+                    <label for="pdf-file-input" class="btn btn-outline" id="btn-select-file">Selecionar arquivo</label>
+                </div>
+                <div class="upload-preview" id="upload-preview" style="display: none;">
+                    <span class="preview-icon">📄</span>
+                    <span class="preview-name" id="preview-filename"></span>
+                    <span class="preview-size" id="preview-filesize"></span>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="clearFile()" id="btn-clear-file">✕
+                        Remover</button>
+                </div>
+            </div>
+
+            <div class="upload-info">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-icon">📏</span>
+                        <div>
+                            <strong>Limite</strong>
+                            <span>100 MB por arquivo</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">💰</span>
+                        <div>
+                            <strong>Custo</strong>
+                            <span>R$ 0,10 por página</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">📖</span>
+                        <div>
+                            <strong>Formato</strong>
+                            <span>EPUB 3.0 acessível</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">✏️</span>
+                        <div>
+                            <strong>Prévia</strong>
+                            <span>Editável antes da conversão</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full btn-large" id="btn-upload" disabled>
+                <span class="btn-text">📤 Enviar e gerar prévia</span>
+                <span class="btn-loading" style="display: none;">⏳ Processando...</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Features -->
+    <div class="features-grid">
+        <div class="feature-card glass-card">
+            <span class="feature-icon">♿</span>
+            <h3>Acessibilidade</h3>
+            <p>EPUB com marcação semântica, alt text e navegação por cabeçalhos (eMAG)</p>
+        </div>
+        <div class="feature-card glass-card">
+            <span class="feature-icon">🔤</span>
+            <h3>Reflow de Texto</h3>
+            <p>Texto reflui automaticamente para qualquer tamanho de tela ou fonte</p>
+        </div>
+        <div class="feature-card glass-card">
+            <span class="feature-icon">📐</span>
+            <h3>Estrutura Semântica</h3>
+            <p>Títulos H1-H3, parágrafos, listas e elementos estruturados corretamente</p>
+        </div>
+        <div class="feature-card glass-card">
+            <span class="feature-icon">✏️</span>
+            <h3>Prévia Editável</h3>
+            <p>Revise e edite o conteúdo antes de exportar o EPUB final</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const fileInput = document.getElementById('pdf-file-input');
+    const uploadZone = document.getElementById('upload-zone');
+    const uploadPreview = document.getElementById('upload-preview');
+    const uploadContent = document.querySelector('.upload-content');
+    const submitBtn = document.getElementById('btn-upload');
+    const form = document.getElementById('upload-form');
+
+    // Drag and drop
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].name.toLowerCase().endsWith('.pdf')) {
+            fileInput.files = files;
+            showPreview(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', function () {
+        if (this.files.length > 0) {
+            showPreview(this.files[0]);
+        }
+    });
+
+    function showPreview(file) {
+        document.getElementById('preview-filename').textContent = file.name;
+        document.getElementById('preview-filesize').textContent = formatSize(file.size);
+        uploadContent.style.display = 'none';
+        uploadPreview.style.display = 'flex';
+        submitBtn.disabled = false;
+    }
+
+    function clearFile() {
+        fileInput.value = '';
+        uploadContent.style.display = 'flex';
+        uploadPreview.style.display = 'none';
+        submitBtn.disabled = true;
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    form.addEventListener('submit', function () {
+        submitBtn.querySelector('.btn-text').style.display = 'none';
+        submitBtn.querySelector('.btn-loading').style.display = 'inline';
+        submitBtn.disabled = true;
+    });
+</script>
+{% endblock %}

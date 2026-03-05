@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Criar Conta - PDFtoKindle{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card glass-card">
+        <div class="auth-header">
+            <div class="auth-logo">
+                <span class="logo-icon-large">📖</span>
+                <h1>PDF<span class="logo-accent">to</span>Kindle</h1>
+            </div>
+            <p class="auth-subtitle">Crie sua conta gratuita</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" id="register-form">
+            <div class="form-group">
+                <label for="name" class="form-label">Nome completo</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">👤</span>
+                    <input type="text" id="name" name="name" class="form-input" placeholder="Seu nome" required
+                        autocomplete="name">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">📧</span>
+                    <input type="email" id="email" name="email" class="form-input" placeholder="seu@email.com" required
+                        autocomplete="email">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Senha</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" id="password" name="password" class="form-input"
+                        placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password" class="form-label">Confirmar senha</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-input"
+                        placeholder="Repita a senha" required minlength="6" autocomplete="new-password">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="btn-register">
+                <span>Criar conta</span>
+                <span class="btn-arrow">→</span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Já tem uma conta? <a href="{{ url_for('auth.login') }}" class="auth-link" id="link-login">Fazer login</a>
+            </p>
+        </div>
+    </div>
+
+    <div class="auth-decoration">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+</div>
+{% endblock %}

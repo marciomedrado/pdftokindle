@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Prévia - {{ conversion.original_filename }} - PDFtoKindle{% endblock %}
+
+{% block content %}
+<div class="container preview-container">
+    <div class="page-header">
+        <div class="header-row">
+            <div>
+                <h1 class="page-title">Prévia Editável</h1>
+                <p class="page-subtitle">{{ conversion.original_filename }} · {{ data.page_count }} páginas</p>
+            </div>
+            <div class="header-actions">
+                <div class="cost-display glass-card">
+                    <span class="cost-label">Custo da conversão:</span>
+                    <span class="cost-value {% if not has_credits %}text-red{% endif %}">R$ {{ "%.2f"|format(cost)
+                        }}</span>
+                    {% if not has_credits %}
+                    <span class="cost-warning">⚠️ Créditos insuficientes</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="preview-toolbar glass-card">
+        <div class="toolbar-left">
+            <button class="btn btn-sm btn-outline" onclick="savePreview()" id="btn-save-preview">
+                💾 Salvar alterações
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="expandAll()" id="btn-expand-all">
+                📖 Expandir tudo
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="collapseAll()" id="btn-collapse-all">
+                📕 Recolher tudo
+            </button>
+        </div>
+        <div class="toolbar-right">
+            <form method="POST" action="{{ url_for('main.convert', conversion_id=conversion.id) }}" id="convert-form"
+                onsubmit="return confirmConvert()">
+                <button type="submit" class="btn btn-primary" id="btn-convert" {% if not has_credits %}disabled{% endif
+                    %}>
+                    ✨ Exportar EPUB · R$ {{ "%.2f"|format(cost) }}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Metadata -->
+    <div class="preview-meta glass-card">
+        <div class="meta-row">
+            <div class="form-group">
+                <label class="form-label">Título do livro</label>
+                <input type="text" class="form-input" id="book-title" value="{{ data.title }}"
+                    onchange="updateData('title', this.value)">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Autor</label>
+                <input type="text" class="form-input" id="book-author" value="{{ data.author }}"
+                    onchange="updateData('author', this.value)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Content preview -->
+    <div class="preview-content" id="preview-content">
+        {% for page in data.pages %}
+        <div class="preview-page glass-card" id="page-{{ page.page_num }}">
+            <div class="page-header-bar" onclick="togglePage({{ page.page_num }})">
+                <span class="page-toggle">▼</span>
+                <span class="page-label">Página {{ page.page_num }}</span>
+                <span class="page-elements-count">{{ page.elements|length }} elementos</span>
+            </div>
+            <div class="page-body" id="page-body-{{ page.page_num }}">
+                {% for element in page.elements %}
+                <div class="preview-element element-{{ element.type }}" data-page="{{ loop.parent.loop.index0 }}"
+                    data-element="{{ loop.index0 }}">
+                    <div class="element-controls">
+                        <select class="element-type-select"
+                            onchange="changeElementType({{ loop.parent.loop.index0 }}, {{ loop.index0 }}, this.value)"
+                            id="type-{{ loop.parent.loop.index0 }}-{{ loop.index0 }}">
+                            <option value="h1" {% if element.type=='h1' %}selected{% endif %}>H1 - Título</option>
+                            <option value="h2" {% if element.type=='h2' %}selected{% endif %}>H2 - Subtítulo</option>
+                            <option value="h3" {% if element.type=='h3' %}selected{% endif %}>H3 - Seção</option>
+                            <option value="paragraph" {% if element.type=='paragraph' %}selected{% endif %}>Parágrafo
+                            </option>
+                            <option value="list_item" {% if element.type=='list_item' %}selected{% endif %}>Lista
+                            </option>
+                            <option value="ordered_list_item" {% if element.type=='ordered_list_item' %}selected{% endif
+                                %}>Lista Numerada</option>
+                        </select>
+                        <button class="btn-icon"
+                            onclick="deleteElement({{ loop.parent.loop.index0 }}, {{ loop.index0 }})"
+                            title="Remover elemento"
+                            id="del-{{ loop.parent.loop.index0 }}-{{ loop.index0 }}">🗑️</button>
+                    </div>
+                    {% if element.type == 'image' %}
+                    <div class="image-preview-wrapper">
+                        {% if element.image_index is defined and page.images[element.image_index] is defined %}
+                        <img src="data:image/png;base64,{{ page.images[element.image_index].data }}"
+                            alt="{{ element.alt_text or 'Imagem' }}" class="preview-image">
+                        {% endif %}
+                        <div class="image-fields">
+                            <div class="form-group">
+                                <label class="form-label form-label-sm">Texto alternativo (alt text)</label>
+                                <input type="text" class="form-input form-input-sm" value="{{ element.alt_text or '' }}"
+                                    onchange="updateElement({{ loop.parent.loop.index0 }}, {{ loop.index0 }}, 'alt_text', this.value)"
+                                    placeholder="Descreva a imagem para acessibilidade"
+                                    id="alt-{{ loop.parent.loop.index0 }}-{{ loop.index0 }}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label form-label-sm">Descrição longa</label>
+                                <textarea class="form-input form-input-sm"
+                                    onchange="updateElement({{ loop.parent.loop.index0 }}, {{ loop.index0 }}, 'description', this.value)"
+                                    placeholder="Descrição detalhada para leitores de tela" rows="2"
+                                    id="desc-{{ loop.parent.loop.index0 }}-{{ loop.index0 }}">{{ element.description or '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="element-content" contenteditable="true"
+                        onblur="updateElement({{ loop.parent.loop.index0 }}, {{ loop.index0 }}, 'content', this.textContent)"
+                        id="content-{{ loop.parent.loop.index0 }}-{{ loop.index0 }}">{{ element.content }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Bottom action bar -->
+    <div class="bottom-bar glass-card">
+        <button class="btn btn-outline" onclick="savePreview()" id="btn-save-bottom">
+            💾 Salvar alterações
+        </button>
+        <form method="POST" action="{{ url_for('main.convert', conversion_id=conversion.id) }}" id="convert-form-bottom"
+            onsubmit="return confirmConvert()">
+            <button type="submit" class="btn btn-primary btn-large" id="btn-convert-bottom" {% if not has_credits
+                %}disabled{% endif %}>
+                ✨ Exportar EPUB · R$ {{ "%.2f"|format(cost) }}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Store data as JavaScript object
+    let previewData = {{ data| tojson }};
+
+    function updateData(key, value) {
+        previewData[key] = value;
+    }
+
+    function updateElement(pageIdx, elemIdx, key, value) {
+        if (previewData.pages[pageIdx] && previewData.pages[pageIdx].elements[elemIdx]) {
+            previewData.pages[pageIdx].elements[elemIdx][key] = value;
+        }
+    }
+
+    function changeElementType(pageIdx, elemIdx, newType) {
+        if (previewData.pages[pageIdx] && previewData.pages[pageIdx].elements[elemIdx]) {
+            previewData.pages[pageIdx].elements[elemIdx].type = newType;
+            const el = document.querySelector(`[data-page="${pageIdx}"][data-element="${elemIdx}"]`);
+            if (el) {
+                el.className = `preview-element element-${newType}`;
+            }
+        }
+    }
+
+    function deleteElement(pageIdx, elemIdx) {
+        if (confirm('Remover este elemento?')) {
+            previewData.pages[pageIdx].elements.splice(elemIdx, 1);
+            const el = document.querySelector(`[data-page="${pageIdx}"][data-element="${elemIdx}"]`);
+            if (el) {
+                el.style.opacity = '0';
+                el.style.height = '0';
+                el.style.margin = '0';
+                el.style.padding = '0';
+                setTimeout(() => el.remove(), 300);
+            }
+        }
+    }
+
+    function togglePage(pageNum) {
+        const body = document.getElementById(`page-body-${pageNum}`);
+        const toggle = body.previousElementSibling.querySelector('.page-toggle');
+        if (body.style.display === 'none') {
+            body.style.display = 'block';
+            toggle.textContent = '▼';
+        } else {
+            body.style.display = 'none';
+            toggle.textContent = '▶';
+        }
+    }
+
+    function expandAll() {
+        document.querySelectorAll('.page-body').forEach(body => {
+            body.style.display = 'block';
+            body.previousElementSibling.querySelector('.page-toggle').textContent = '▼';
+        });
+    }
+
+    function collapseAll() {
+        document.querySelectorAll('.page-body').forEach(body => {
+            body.style.display = 'none';
+            body.previousElementSibling.querySelector('.page-toggle').textContent = '▶';
+        });
+    }
+
+    async function savePreview() {
+        try {
+            const response = await fetch('{{ url_for("main.save_preview", conversion_id=conversion.id) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(previewData)
+            });
+            const result = await response.json();
+            if (result.success) {
+                showNotification('✅ Alterações salvas com sucesso!', 'success');
+            } else {
+                showNotification('❌ Erro ao salvar: ' + result.error, 'error');
+            }
+        } catch (err) {
+            showNotification('❌ Erro de conexão', 'error');
+        }
+    }
+
+    function confirmConvert() {
+        return confirm('Confirma a exportação do EPUB?\n\nCusto: R$ {{ "%.2f"|format(cost) }}');
+    }
+
+    function showNotification(message, type) {
+        const notif = document.createElement('div');
+        notif.className = `flash flash-${type}`;
+        notif.innerHTML = `<span class="flash-message">${message}</span>`;
+        notif.style.position = 'fixed';
+        notif.style.top = '80px';
+        notif.style.right = '20px';
+        notif.style.zIndex = '10000';
+        document.body.appendChild(notif);
+        setTimeout(() => {
+            notif.style.opacity = '0';
+            setTimeout(() => notif.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

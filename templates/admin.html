@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Painel Admin - PDFtoKindle{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">⚙️ Painel Administrativo</h1>
+        <p class="page-subtitle">Gerencie usuários, créditos e conversões</p>
+    </div>
+
+    <!-- Admin Stats -->
+    <div class="stats-grid">
+        <div class="stat-card glass-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ users|length }}</span>
+                <span class="stat-label">Usuários cadastrados</span>
+            </div>
+        </div>
+        <div class="stat-card glass-card">
+            <div class="stat-icon">📄</div>
+            <div class="stat-info">
+                <span class="stat-value">{{ conversions|length }}</span>
+                <span class="stat-label">Conversões totais</span>
+            </div>
+        </div>
+        <div class="stat-card glass-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-info">
+                <span class="stat-value">R$ {{ "%.2f"|format(total_revenue) }}</span>
+                <span class="stat-label">Receita total</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users management -->
+    <div class="section glass-card">
+        <h2 class="section-title">
+            <span class="section-icon">👥</span>
+            Usuários
+        </h2>
+        <div class="table-wrapper">
+            <table class="data-table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Créditos</th>
+                        <th>Rolle</th>
+                        <th>Status</th>
+                        <th>Cadastro</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="{% if not user.is_active_user %}row-inactive{% endif %}">
+                        <td>
+                            <strong>{{ user.name }}</strong>
+                            {% if user.is_superadmin %}
+                            <span class="badge badge-superadmin">SuperAdmin</span>
+                            {% elif user.is_admin %}
+                            <span class="badge badge-admin">Admin</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>R$ {{ "%.2f"|format(user.credits) }}</td>
+                        <td>
+                            {% if user.is_superadmin %}SuperAdmin
+                            {% elif user.is_admin %}Admin
+                            {% else %}Usuário{% endif %}
+                        </td>
+                        <td>
+                            <span
+                                class="status-badge {{ 'status-completed' if user.is_active_user else 'status-failed' }}">
+                                {{ 'Ativo' if user.is_active_user else 'Inativo' }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at.strftime('%d/%m/%Y') }}</td>
+                        <td class="actions-cell">
+                            {% if not user.is_superadmin %}
+                            <!-- Add Credits -->
+                            <form method="POST" action="{{ url_for('main.admin_add_credits') }}" class="inline-form">
+                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                <input type="number" name="amount" step="0.01" min="0.01" placeholder="R$"
+                                    class="form-input form-input-sm credits-input" id="credits-input-{{ user.id }}">
+                                <button type="submit" class="btn btn-sm btn-primary" id="btn-add-credits-{{ user.id }}">
+                                    💰 Adicionar
+                                </button>
+                            </form>
+
+                            <!-- Toggle Active -->
+                            <form method="POST" action="{{ url_for('main.admin_toggle_user', user_id=user.id) }}"
+                                class="inline-form">
+                                <button type="submit"
+                                    class="btn btn-sm {{ 'btn-danger' if user.is_active_user else 'btn-outline' }}"
+                                    id="btn-toggle-{{ user.id }}">
+                                    {{ '🔒 Desativar' if user.is_active_user else '🔓 Ativar' }}
+                                </button>
+                            </form>
+
+                            {% if current_user.is_superadmin %}
+                            <!-- Toggle Admin -->
+                            <form method="POST" action="{{ url_for('main.admin_toggle_admin', user_id=user.id) }}"
+                                class="inline-form">
+                                <button type="submit" class="btn btn-sm btn-outline" id="btn-admin-{{ user.id }}">
+                                    {{ '⬇️ Remover Admin' if user.is_admin else '⬆️ Tornar Admin' }}
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">Protegido</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Conversions -->
+    <div class="section glass-card">
+        <h2 class="section-title">
+            <span class="section-icon">📚</span>
+            Conversões recentes
+        </h2>
+        {% if conversions %}
+        <div class="table-wrapper">
+            <table class="data-table" id="admin-conversions-table">
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Arquivo</th>
+                        <th>Páginas</th>
+                        <th>Custo</th>
+                        <th>Status</th>
+                        <th>Data</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for conv in conversions %}
+                    <tr>
+                        <td>{{ conv.user.email }}</td>
+                        <td class="td-filename">{{ conv.original_filename }}</td>
+                        <td>{{ conv.page_count or '-' }}</td>
+                        <td>R$ {{ "%.2f"|format(conv.credits_spent) }}</td>
+                        <td>
+                            <span class="status-badge status-{{ conv.status }}">
+                                {% if conv.status == 'completed' %}✅ Concluído
+                                {% elif conv.status == 'converting' %}⏳ Convertendo
+                                {% elif conv.status == 'previewing' %}👁️ Prévia
+                                {% elif conv.status == 'uploaded' %}📤 Enviado
+                                {% elif conv.status == 'failed' %}❌ Falhou
+                                {% else %}{{ conv.status }}{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ conv.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📭</span>
+            <p>Nenhuma conversão registrada.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
